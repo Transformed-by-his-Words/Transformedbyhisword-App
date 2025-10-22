@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Transformed by His Word</title>
+    <!-- Load Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Use Inter Font -->
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@100..900&display=swap');
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f7fafc; /* Light gray background */
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased">
+
+    <!-- Main Application Container -->
+    <div id="app" class="flex-grow container mx-auto p-4 sm:p-8">
+        <header class="text-center mb-10">
+            <h1 class="text-4xl font-extrabold text-indigo-700 tracking-tight mb-2">
+                Transformed by His Word
+            </h1>
+            <p id="auth-status" class="text-sm text-gray-500 font-medium">
+                Initializing authentication...
+            </p>
+        </header>
+
+        <main class="max-w-xl mx-auto bg-white shadow-xl rounded-xl p-6 sm:p-8">
+            <h2 class="text-2xl font-semibold text-gray-800 mb-6 border-b pb-3">
+                Firebase Status
+            </h2>
+            
+            <div id="status-display" class="space-y-4">
+                <div class="flex items-center space-x-3 p-3 bg-indigo-50 rounded-lg">
+                    <svg class="w-6 h-6 text-indigo-500" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>
+                    <div>
+                        <p class="font-medium text-indigo-700">App ID:</p>
+                        <code id="app-id-display" class="text-sm text-indigo-600 bg-indigo-100 px-1 rounded">Loading...</code>
+                    </div>
+                </div>
+
+                <div class="flex items-center space-x-3 p-3 bg-green-50 rounded-lg">
+                    <svg class="w-6 h-6 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                    <div>
+                        <p class="font-medium text-green-700">User ID:</p>
+                        <code id="user-id-display" class="text-sm text-green-600 bg-green-100 px-1 rounded">Authenticating...</code>
+                    </div>
+                </div>
+
+                <div class="p-4 bg-yellow-50 border-l-4 border-yellow-400 text-yellow-700 rounded-lg" role="alert">
+                    <p class="font-bold">Next Step:</p>
+                    <p class="text-sm">We've initialized Firebase. We now need to add the logic to store and retrieve your journal data!</p>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Firebase SDKs -->
+    <script type="module">
+        // Import necessary Firebase modules
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, setLogLevel } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // Global variables provided by the environment (must be handled carefully)
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+        const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : null;
+        const initialAuthToken = typeof __initial_auth_token !== 'undefined' ? __initial_auth_token : null;
+
+        // Display app ID immediately
+        document.getElementById('app-id-display').textContent = appId;
+
+        if (firebaseConfig) {
+            // 1. Initialize Firebase
+            const app = initializeApp(firebaseConfig);
+            const db = getFirestore(app);
+            const auth = getAuth(app);
+            
+            // Set Firestore logging to debug (helpful for development)
+            setLogLevel('debug');
+
+            // 2. Handle Authentication
+            const authStatusEl = document.getElementById('auth-status');
+            const userIdDisplayEl = document.getElementById('user-id-display');
+
+            // Use onAuthStateChanged listener to handle sign-in status
+            onAuthStateChanged(auth, (user) => {
+                if (user) {
+                    // User is signed in
+                    const userId = user.uid;
+                    authStatusEl.textContent = 'Authenticated Successfully';
+                    userIdDisplayEl.textContent = userId;
+                    console.log("Firebase initialized. User ID:", userId);
+
+                    // At this point, you can start loading/saving data.
+                    // (We will add that code in the next step)
+
+                } else {
+                    // User is signed out. Attempt to sign in.
+                    authStatusEl.textContent = 'Signing in...';
+                    
+                    // Sign in function
+                    const handleSignIn = async () => {
+                        try {
+                            if (initialAuthToken) {
+                                // Use custom token if provided
+                                await signInWithCustomToken(auth, initialAuthToken);
+                            } else {
+                                // Fallback to anonymous sign-in
+                                await signInAnonymously(auth);
+                            }
+                        } catch (error) {
+                            console.error("Authentication Error:", error);
+                            authStatusEl.textContent = `Authentication failed: ${error.code}`;
+                            userIdDisplayEl.textContent = 'ERROR';
+                        }
+                    };
+                    
+                    handleSignIn();
+                }
+            });
+
+        } else {
+            console.error("Firebase Configuration is missing.");
+            document.getElementById('auth-status').textContent = 'Error: Missing Firebase Config';
+            document.getElementById('user-id-display').textContent = 'ERROR';
+        }
+    </script>
+</body>
+</html>
